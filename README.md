@@ -224,7 +224,18 @@ The LexisNexis DDP Update node has the following outcomes:
 When the client is an application built with the Ping/ForgeRock Embedded SDKs (JavaScript, Android, iOS), or calls the Authentication REST API directly, the client renders its own UI, so the LexisNexis DDP Profiler node cannot inject the DDP profiling JavaScript Tags into a hosted page. In this model, the client performs the device profiling itself and passes the Session ID to the journey through a `HiddenValueCallback`:
 
 1. Enable **Use Client Generated Session IDs** on the LexisNexis DDP Profiler node. No other configuration is required — the Query, Review Status, Reason Code, and Update nodes work unchanged.
-2. In the client, integrate the DDP device profiling (the ThreatMetrix JavaScript Tags in a web app, or the ThreatMetrix mobile library in a native app) and generate the Session ID to profile under.
+2. In the client, integrate the DDP device profiling (the ThreatMetrix JavaScript Tags in a web app, or the ThreatMetrix mobile library in a native app) and generate the Session ID to profile under. The Session ID is simply a unique value the client creates. For a web client, profiling starts by loading the ThreatMetrix tags script with your Org ID and that Session ID:
+
+   ```javascript
+   // Generate a unique Session ID and load the DDP profiling tags
+   const sessionId = crypto.randomUUID();
+
+   const script = document.createElement('script');
+   script.src = `<Profiler URI>?org_id=${orgId}&session_id=${sessionId}`;
+   document.head.appendChild(script);
+   ```
+
+   The tags run in the background collecting device attributes under that Session ID, so keep the value available for the next step and allow profiling a moment to complete before the journey performs the risk assessment.
 3. When the journey reaches the Profiler node, the client receives a `HiddenValueCallback` with the ID `session_id`. The client submits the Session ID it generated as the callback input value, overwriting the pre-filled value.
 4. The node stores the Session ID into the `ddp.session_id` shared state variable and follows the **Next** outcome. From this point the journey proceeds exactly as with a hosted page.
 
