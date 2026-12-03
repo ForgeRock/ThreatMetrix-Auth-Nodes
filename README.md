@@ -47,6 +47,7 @@ Due to differences in compatibility between PingAM v7.x and PingAM v8.x, there a
 In order to get started with the LexisNexis DDP Nodes, we have prepared Quick Start Guides: 
 - Click [here](./docs/LNRS-DDP-Nodes-Getting-Started-Guide-PingAIC.pdf) to download a copy of the quick start guide for PingOne AIC / ForgeRock. 
 - Click [here](./docs/LNRS-DDP-Nodes-Getting-Started-Guide-PingAM.pdf) to download a copy of the quick start guide for PingAM / ForgeRock.
+- To use the nodes in an application built with the Ping/ForgeRock Embedded SDKs (JavaScript, Android, iOS), see [SDK Integration](#sdk-integration).
 
 ## Release Notes
 To get the latest version of the LexisNexis DDP Nodes release notes, click [here](./docs/LNRS-DDP-Nodes-Release-Notes.pdf) 
@@ -71,7 +72,7 @@ The LexisNexis DDP Profiler node has the following configuration parameters:
 * **Org ID** - Org ID is the unique id associated with DDP generated for your organization.
 * **Page ID** - The Page ID is an identifier to be used if you place the profiling on multiple page nodes. This is an optional parameter and can be left blank.
 * **Profiler URI** - DDP Profiler URI. This can be the Basic Profiling URL or the Enhanced Profiling vis Hosted SSL URL. The default configuration is the Basic Profiling URL for the global region.
-* **Use Client Generated Session IDs** - If DDP JavaScript Tags have been separately integrated onto an customer hosted webpage or mobile device, this configuration allows for sending the unique Session ID to Ping / ForgeRock through <code>HiddenValueCallback</code> as part of an API Request.
+* **Use Client Generated Session IDs** - If DDP JavaScript Tags have been separately integrated onto an customer hosted webpage or mobile device, this configuration allows for sending the unique Session ID to Ping / ForgeRock through <code>HiddenValueCallback</code> as part of an API Request. See [SDK Integration](#sdk-integration) for the client-side integration steps.
 * **Tag Location** – When integrating using PingAM or PingAIC hosted HTML pages, typically through a Page Node, this configuration defines the tag placement.  The HEAD option is optimal for PingAM deployments, whereas the iFrame option is required for PingAIC deployments.
 
 ### Outputs
@@ -82,7 +83,7 @@ The LexisNexis DDP Profiler node has the following outputs placed into shared st
 ### Callbacks
 The LexisNexis DDP Profiler node has the following callbacks:
 * When integrating with a client application that performs the device profiling, the Ping/ForgeRock platform is integrated via API. The Ping/ForgeRock API that invokes the LexisNexis DDP Profiler node will get the following callback:
-  * `HiddenValueCallback` - Container to send Session ID to Ping/ForgeRock when integrating a client application via APIs
+  * `HiddenValueCallback` - Container to send Session ID to Ping/ForgeRock when integrating a client application via APIs. The callback is sent with the ID `session_id`; the client submits the DDP Session ID as the callback input value, which the node stores into the `ddp.session_id` shared state variable. See [SDK Integration](#sdk-integration) for the end-to-end flow.
 
 ### Outcomes 
 The LexisNexis DDP Profiler node has the following outcomes:
@@ -216,6 +217,27 @@ The LexisNexis DDP Update node does not have any callbacks as there is no user i
 The LexisNexis DDP Update node has the following outcomes:
 * **Next** - This outcome is triggered when the DDP Update API has successfully completed
 * **Error** - This outcome is triggered when (i) the API results in non-success, or (ii) there is a fundamental integration error. First attempt to fix the integration error by looking at debug log files for the node to determine if the integration error is due to configuration. If the configuration looks accurate, then open a support case with LexisNexis Risk Solutions.
+
+
+# SDK Integration
+---
+When the client is an application built with the Ping/ForgeRock Embedded SDKs (JavaScript, Android, iOS), or calls the Authentication REST API directly, the client renders its own UI, so the LexisNexis DDP Profiler node cannot inject the DDP profiling JavaScript Tags into a hosted page. In this model, the client performs the device profiling itself and passes the Session ID to the journey through a `HiddenValueCallback`:
+
+1. Enable **Use Client Generated Session IDs** on the LexisNexis DDP Profiler node. No other configuration is required — the Query, Review Status, Reason Code, and Update nodes work unchanged.
+2. In the client, integrate the DDP device profiling (the ThreatMetrix JavaScript Tags in a web app, or the ThreatMetrix mobile library in a native app) and generate the Session ID to profile under. The Session ID is simply a unique value the client creates. For a web client, profiling starts by loading the ThreatMetrix tags script with your Org ID and that Session ID:
+
+   ```javascript
+   // Generate a unique Session ID and load the DDP profiling tags
+   const sessionId = crypto.randomUUID();
+
+   const script = document.createElement('script');
+   script.src = `<Profiler URI>?org_id=${orgId}&session_id=${sessionId}`;
+   document.head.appendChild(script);
+   ```
+
+   The tags run in the background collecting device attributes under that Session ID, so keep the value available for the next step and allow profiling a moment to complete before the journey performs the risk assessment.
+3. When the journey reaches the Profiler node, the client receives a `HiddenValueCallback` with the ID `session_id`. The client submits the Session ID it generated as the callback input value, overwriting the pre-filled value.
+4. The node stores the Session ID into the `ddp.session_id` shared state variable and follows the **Next** outcome. From this point the journey proceeds exactly as with a hosted page.
 
 
 # Configuring LexisNexis DDP Auth Tree
