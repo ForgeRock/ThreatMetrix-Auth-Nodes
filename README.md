@@ -239,7 +239,6 @@ When the client is an application built with the Ping/ForgeRock Embedded SDKs (J
 3. When the journey reaches the Profiler node, the client receives a `HiddenValueCallback` with the ID `session_id`. The client submits the Session ID it generated as the callback input value, overwriting the pre-filled value.
 4. The node stores the Session ID into the `ddp.session_id` shared state variable and follows the **Next** outcome. From this point the journey proceeds exactly as with a hosted page.
 
-Note that the JavaScript SDK handles `HiddenValueCallback` natively, while the Android and iOS SDKs require the app to register a small custom callback class before the callback can be populated.
 
 # Configuring LexisNexis DDP Auth Tree
 ---
